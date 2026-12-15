@@ -215,8 +215,19 @@ class Dolphin:
         u32 = lambda o: struct.unpack('>I', b[o:o + 4])[0]
         f32 = lambda o: struct.unpack('>f', b[o:o + 4])[0]
         return dict(hold=u32(0), trig=u32(4), rel=u32(8), dev=b[0x5C], err=b[0x5D], dpd=b[0x5E],
-                    cl_hold=u32(0x60), ls=(f32(0x6C), f32(0x70)), rs=(f32(0x74), f32(0x78)),
+                    cl_hold=u32(0x60), nk=(f32(0x60), f32(0x64)),   # nk: the left stick as the game reads it (Nunchuk stick floats)
+                    ls=(f32(0x6C), f32(0x70)), rs=(f32(0x74), f32(0x78)),
                     ptr=(f32(0x20), f32(0x24)), ring_idx=b[0x17A], ring_cnt=b[0x17B])
 
     def wait_boot(self, secs=25):
         time.sleep(secs)
+    def wait_kpad(self, pred, timeout=25, chan=0):
+        """Poll KPAD until pred(kpad) holds and return that reading (the last one if it never does).
+        A fixed sleep is wrong on a busy host: Dolphin then runs well under real time, and a press has
+        not been through a KPADRead yet when the state is read."""
+        end = time.time() + timeout
+        while True:
+            k = self.kpad(chan)
+            if pred(k) or time.time() > end:
+                return k
+            time.sleep(0.3)
