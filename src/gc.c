@@ -34,66 +34,66 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef signed short s16;
 
-#define SI_BASE 0xCD006400u
+#define SI_BASE   0xCD006400u
 #define SI_OUT(c) (*(volatile u32 *)(SI_BASE + 12 * (c)))
 #define SI_INH(c) (*(volatile u32 *)(SI_BASE + 4 + 12 * (c)))
 #define SI_INL(c) (*(volatile u32 *)(SI_BASE + 8 + 12 * (c)))
-#define SI_POLL (*(volatile u32 *)(SI_BASE + 0x30))
-#define SI_SR (*(volatile u32 *)(SI_BASE + 0x38))
+#define SI_POLL   (*(volatile u32 *)(SI_BASE + 0x30))
+#define SI_SR     (*(volatile u32 *)(SI_BASE + 0x38))
 
-#define POLL_CMD 0x00400300u /* "status request", analog mode 3, no rumble */
+#define POLL_CMD  0x00400300u /* "status request", analog mode 3, no rumble */
 
 /* KPAD channel struct */
-#define K_WRITE 0x17A  /* next ring slot to write */
-#define K_COUNT 0x17B  /* samples queued and not yet read */
-#define K_RING 0x180   /* 16 samples of 0x42 bytes ... */
-#define K_XRING 0x5A0  /* ... plus K_XCOUNT (a u32) more at this pointer */
-#define K_XCOUNT 0x5A4
-#define SAMPLE 0x42
-#define S_MARK 0x41 /* spare byte after the format byte: tags samples this hook wrote */
-#define MARK 0x47
+#define K_WRITE   0x17A /* next ring slot to write */
+#define K_COUNT   0x17B /* samples queued and not yet read */
+#define K_RING    0x180 /* 16 samples of 0x42 bytes ... */
+#define K_XRING   0x5A0 /* ... plus K_XCOUNT (a u32) more at this pointer */
+#define K_XCOUNT  0x5A4
+#define SAMPLE    0x42
+#define S_MARK    0x41 /* spare byte after the format byte: tags samples this hook wrote */
+#define MARK      0x47
 
 /* offsets inside one sample */
-#define S_EXT 0x28
-#define S_ERR 0x29
-#define S_FORMAT 0x40 /* data format: the one a Classic Controller reports */
+#define S_EXT     0x28
+#define S_ERR     0x29
+#define S_FORMAT  0x40 /* data format: the one a Classic Controller reports */
 #define FORMAT_CC 7
-#define S_BTN 0x2A
-#define S_LX 0x2C
-#define S_LY 0x2E
-#define S_RX 0x30
-#define S_RY 0x32
+#define S_BTN     0x2A
+#define S_LX      0x2C
+#define S_LY      0x2E
+#define S_RX      0x30
+#define S_RY      0x32
 
 /* GameCube pad button word (the high half of the first response word) */
-#define PAD_LEFT 0x0001
+#define PAD_LEFT  0x0001
 #define PAD_RIGHT 0x0002
-#define PAD_DOWN 0x0004
-#define PAD_UP 0x0008
-#define PAD_Z 0x0010
-#define PAD_R 0x0020
-#define PAD_L 0x0040
-#define PAD_A 0x0100
-#define PAD_B 0x0200
-#define PAD_X 0x0400
-#define PAD_Y 0x0800
+#define PAD_DOWN  0x0004
+#define PAD_UP    0x0008
+#define PAD_Z     0x0010
+#define PAD_R     0x0020
+#define PAD_L     0x0040
+#define PAD_A     0x0100
+#define PAD_B     0x0200
+#define PAD_X     0x0400
+#define PAD_Y     0x0800
 #define PAD_START 0x1000
 
 /* Classic Controller button bits as the Wii Remote reports them */
-#define CC_UP 0x0001
-#define CC_LEFT 0x0002
-#define CC_ZR 0x0004
-#define CC_X 0x0008
-#define CC_A 0x0010
-#define CC_Y 0x0020
-#define CC_B 0x0040
-#define CC_ZL 0x0080
-#define CC_R 0x0200
-#define CC_PLUS 0x0400
-#define CC_HOME 0x0800
-#define CC_MINUS 0x1000
-#define CC_L 0x2000
-#define CC_DOWN 0x4000
-#define CC_RIGHT 0x8000
+#define CC_UP     0x0001
+#define CC_LEFT   0x0002
+#define CC_ZR     0x0004
+#define CC_X      0x0008
+#define CC_A      0x0010
+#define CC_Y      0x0020
+#define CC_B      0x0040
+#define CC_ZL     0x0080
+#define CC_R      0x0200
+#define CC_PLUS   0x0400
+#define CC_HOME   0x0800
+#define CC_MINUS  0x1000
+#define CC_L      0x2000
+#define CC_DOWN   0x4000
+#define CC_RIGHT  0x8000
 
 static inline s16 clamp16(int v, int lim)
 {
@@ -104,8 +104,7 @@ static inline s16 clamp16(int v, int lim)
  * the Classic Controller's range (+-496 left, +-480 right). */
 static inline s16 stick(int v, int dead, int mul, int lim)
 {
-    if (v > -dead && v < dead)
-        return 0;
+    if (v > -dead && v < dead) return 0;
     v = v > 0 ? v - dead : v + dead;
     return clamp16(v * mul / 16, lim);
 }
@@ -132,21 +131,18 @@ static inline void poller(void)
     int c;
 
     for (c = 0; c < 4; c++)
-        if (SI_OUT(c) != POLL_CMD)
-            SI_OUT(c) = POLL_CMD;
+        if (SI_OUT(c) != POLL_CMD) SI_OUT(c) = POLL_CMD;
     SI_SR = (SI_SR & 0x0F0F0F0Fu) | 0x80000000u;
     u32 p = SI_POLL;
     if ((p & 0xFF) != 0xFF || !(p & 0xFF00)) {
         p |= 0xFF;
-        if (!(p & 0xFF00))
-            p |= 0x0100;
+        if (!(p & 0xFF00)) p |= 0x0100;
         SI_POLL = p;
     }
     u32 s = *shadow;
     if ((s & 0xFF) != 0xFF || !(s & 0xFF00)) {
         s |= 0xFF;
-        if (!(s & 0xFF00))
-            s |= 0x0100;
+        if (!(s & 0xFF00)) s |= 0x0100;
         *shadow = s;
     }
 }
@@ -170,8 +166,7 @@ static inline void overlay(u8 *s, u32 h, u32 l)
     if (b & PAD_DOWN) cc |= CC_DOWN;
     if (b & PAD_LEFT) cc |= CC_LEFT;
     if (b & PAD_RIGHT) cc |= CC_RIGHT;
-    if ((b & (PAD_L | PAD_R | PAD_START)) == (PAD_L | PAD_R | PAD_START))
-        cc |= CC_HOME;
+    if ((b & (PAD_L | PAD_R | PAD_START)) == (PAD_L | PAD_R | PAD_START)) cc |= CC_HOME;
 
     s[S_MARK] = MARK;
     s[S_FORMAT] = FORMAT_CC;
@@ -189,9 +184,9 @@ static inline u8 *slot(u8 *k, u32 i)
     return i < 16 ? k + K_RING + i * SAMPLE : *(u8 **)(k + K_XRING) + (i - 16) * SAMPLE;
 }
 
-#define MODE_EARLY 0
+#define MODE_EARLY  0
 #define MODE_LOCKED 1
-#define MODE_PROBE 2
+#define MODE_PROBE  2
 
 /* GameCube pad answering on this port: no error, origin bit set */
 static inline int pad_ok(u32 h)
@@ -207,7 +202,7 @@ static inline int pad_ok(u32 h)
 
 #if MODE == MODE_PROBE
 /* WPAD control block: connection status (-1 = none) and device type (253 = none) */
-#define W_STATUS 0x900
+#define W_STATUS  0x900
 #define W_DEVTYPE 0x905
 
 /* Returns 1 when the call is answered here (WPADProbe then returns 0, "connected"). */
@@ -215,16 +210,12 @@ int gc_hook(u32 chan, u32 *type)
 {
     u8 *w;
 
-    if (chan > 3)
-        return 0;
+    if (chan > 3) return 0;
     poller(); /* KPADRead probes every channel every frame, so this keeps SI polling on */
     w = ((u8 **)WPADCB)[chan];
-    if (w && *(int *)(w + W_STATUS) != -1 && w[W_DEVTYPE] != 253)
-        return 0; /* a real Wii Remote */
-    if (!pad_ok(SI_INH(chan)))
-        return 0;
-    if (type)
-        *type = 2; /* Classic Controller */
+    if (w && *(int *)(w + W_STATUS) != -1 && w[W_DEVTYPE] != 253) return 0; /* a real Wii Remote */
+    if (!pad_ok(SI_INH(chan))) return 0;
+    if (type) *type = 2; /* Classic Controller */
     return 1;
 }
 #else
@@ -232,8 +223,7 @@ void gc_hook(u8 *k, u32 chan)
 {
     u32 h, l, total, idx, cnt, n;
 
-    if (chan > 3)
-        return;
+    if (chan > 3) return;
     DBG(MODE * 4);
     h = SI_INH(chan);
     l = SI_INL(chan);
@@ -244,8 +234,7 @@ void gc_hook(u8 *k, u32 chan)
     total = 16 + *(u32 *)(k + K_XCOUNT);
     idx = k[K_WRITE];
     cnt = k[K_COUNT];
-    if (idx >= total)
-        return;
+    if (idx >= total) return;
 #if MODE == MODE_EARLY
     (void)l;
     (void)n;
